@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>2025 가을 캠퍼스 심방 커피&바이블</title>
+  <meta name="theme-color" content="#111827" />
+  <style>
+    :root{
+      --bg:#0b0f17; /* 딥 네이비 */
+      --fg:#f8fafc; /* 거의 흰색 */
+      --muted:#94a3b8; /* slate-400 */
+      --accent:#f59e0b; /* amber-500 */
+    }
+    html,body{height:100%;}
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",Segoe UI,Roboto,Pretendard,Helvetica,Arial,sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      -webkit-tap-highlight-color: transparent;
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      backdrop-filter: saturate(160%) blur(8px);
+      background: color-mix(in oklab, var(--bg) 85%, black 15%);
+      border-bottom: 1px solid color-mix(in oklab, var(--fg) 12%, black 88%);
+    }
+    .wrap{max-width: 640px; margin: 0 auto; padding: env(safe-area-inset-top) 16px 8px;}
+    h1{
+      font-size: clamp(18px, 4vw, 24px);
+      font-weight: 800; letter-spacing: -0.015em; margin: 12px 0 4px;
+    }
+    .sub{font-size: 12px; color: var(--muted); margin-bottom: 8px}
+
+    main{display:grid; place-items:center; min-height: calc(100dvh - 84px);} /* 헤더 제외 풀뷰 */
+    .stage{width:100%; max-width: 640px; margin: 0 auto;}
+    .frame{position: relative; overflow: hidden; border-radius: 16px; border:1px solid color-mix(in oklab,var(--fg) 10%,black 90%); box-shadow: 0 8px 24px rgba(0,0,0,.25)}
+    .hint{position:absolute; inset:auto 0 8px 0; text-align:center; font-size:12px; color:var(--muted); pointer-events:none;}
+
+    /* 이미지는 세로로 긴 비주얼을 가정 */
+    img#galleryImage{
+      display:block; width:100%; height: auto;
+      aspect-ratio: 9/16; /* 로딩 중 레이아웃 안정화 */
+      object-fit: contain; background: #0f172a;
+      cursor: pointer; user-select:none; -webkit-user-drag: none;
+    }
+
+    /* 탭 영역(선택사항: 좌우 탭으로 이전/다음)
+       필요 없다면 .tap-zones display:none 처리 가능 */
+    .tap-zones{position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr;}
+    .tap{appearance:none; background: transparent; border:0;}
+    .tap:active{background: rgba(255,255,255,0.02)}
+
+    footer{color:var(--muted); font-size:11px; text-align:center; padding: 16px 0 32px}
+    a{color: var(--accent); text-decoration: none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>2025 가을 캠퍼스 심방 커피&바이블</h1>
+      <div class="sub">이미지를 탭하면 다음 장으로 넘어갑니다 · 6장</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="stage wrap">
+      <div class="frame">
+        <!-- 
+          ✅ 이미지 교체 방법
+          아래 images 배열에 실제 파일 경로를 넣어주세요.
+          예) "/assets/cnb_01.jpg" 처럼 절대경로나, "./img/01.jpg" 같은 상대경로
+        -->
+        <img id="galleryImage" src="" alt="커피&바이블 포스터" decoding="async" loading="eager" />
+        <div class="tap-zones" aria-hidden="true">
+          <button class="tap" id="prevBtn" title="이전"></button>
+          <button class="tap" id="nextBtn" title="다음"></button>
+        </div>
+        <div class="hint">탭해서 다음 이미지 보기</div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    © 2025 Acts2부 커피&바이블 · Made for mobile
+  </footer>
+
+  <script>
+    // === 설정 영역 ===
+    const images = [
+      // 여기에 실제 이미지 경로를 넣으세요 (세로형 9:16 권장)
+      // 예시 플레이스홀더(나중에 교체):
+      "1.png",
+      "2.png",
+      "3.png",
+      "4.png",
+      "5.png",
+      "6.png",
+    ];
+
+    // === 구현 ===
+    const imgEl = document.getElementById('galleryImage');
+    const nextBtn = document.getElementById('nextBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    let idx = 0;
+
+    // 이미지 미리 로드(부드러운 전환)
+    const preload = new Map();
+    function preloadAround(i){
+      const list = [i, (i+1)%images.length, (i-1+images.length)%images.length];
+      list.forEach(n => {
+        if(!preload.has(n)){
+          const im = new Image();
+          im.src = images[n];
+          preload.set(n, im);
+        }
+      });
+    }
+
+    function show(i){
+      idx = (i+images.length) % images.length;
+      imgEl.src = images[idx];
+      preloadAround(idx);
+    }
+
+    function next(){ show(idx+1); }
+    function prev(){ show(idx-1); }
+
+    // 초기 표시
+    show(0);
+
+    // 탭/클릭으로 다음 장
+    imgEl.addEventListener('click', next);
+    nextBtn.addEventListener('click', next);
+    prevBtn.addEventListener('click', prev);
+
+    // 스와이프 제스쳐 지원 (모바일)
+    let touchX = null, touchY = null, touched = false;
+    const SWIPE_THRESHOLD = 40; // px
+
+    function onTouchStart(e){
+      const t = e.changedTouches[0];
+      touchX = t.clientX; touchY = t.clientY; touched = true;
+    }
+    function onTouchEnd(e){
+      if(!touched) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchX; const dy = t.clientY - touchY;
+      if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_THRESHOLD){
+        if(dx < 0) next(); else prev();
+      } else {
+        // 스와이프가 아니면 단일 탭으로 다음
+        next();
+      }
+      touched = false; touchX = touchY = null;
+    }
+    imgEl.addEventListener('touchstart', onTouchStart, {passive:true});
+    imgEl.addEventListener('touchend', onTouchEnd);
+
+    // 키보드 내비게이션(데스크탑 확인용)
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === 'ArrowRight' || e.key === ' '){ next(); }
+      if(e.key === 'ArrowLeft'){ prev(); }
+    });
+
+    // 주소창 숨김 등 모바일 UX 미세 개선
+    window.addEventListener('load', ()=>{
+      setTimeout(()=> window.scrollTo(0,1), 300);
+    });
+  </script>
+</body>
+</html>
